@@ -76,7 +76,5 @@ const userSchema = new Schema<IUserDocument>(
   }
 );
 
-// Index on email for fast lookups during login
-userSchema.index({ email: 1 });
 
 export const User: IUserModel = mongoose.model<IUserDocument>('User', userSchema);
