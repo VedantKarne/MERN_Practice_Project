@@ -74,7 +74,7 @@ async function generateTokens(userId: string, email: string): Promise<AuthTokens
 // ─── Register ────────────────────────────────────────────────────────────────
 
 export const authService = {
-  async register(input: RegisterInput): Promise<AuthResult> {
+  async register(input: RegisterInput): Promise<{ user: IUserDocument }> {
     // 1. Check if email is already taken
     const existingUser = await userRepository.findByEmail(input.email);
     if (existingUser) {
@@ -95,10 +95,7 @@ export const authService = {
       password: hashedPassword,
     });
 
-    // 4. Generate tokens
-    const tokens = await generateTokens(user._id.toString(), user.email);
-
-    return { user, tokens };
+    return { user };
   },
 
   // ─── Login ───────────────────────────────────────────────────────────────

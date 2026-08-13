@@ -128,8 +128,11 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         setAccessToken(null);
-        // Redirect to login — token refresh failed
-        window.location.href = '/login';
+        // Redirect to login only if not already on an auth page to prevent infinite reload loops
+        const publicRoutes = ['/login', '/register'];
+        if (!publicRoutes.includes(window.location.pathname)) {
+          window.location.href = '/login';
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

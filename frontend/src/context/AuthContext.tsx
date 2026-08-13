@@ -87,10 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ─── Register ─────────────────────────────────────────────────────────────
 
   const register = useCallback(async (credentials: RegisterCredentials) => {
-    const { data } = await authApi.register(credentials);
-    const { user: newUser, accessToken } = data.data;
-    setUser(newUser);
-    setAccessToken(accessToken);
+    await authApi.register(credentials);
+    // Do not log the user in automatically. They will be redirected to login.
   }, []);
 
   // ─── Logout ───────────────────────────────────────────────────────────────

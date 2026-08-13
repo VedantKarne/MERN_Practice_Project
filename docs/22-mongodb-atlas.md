@@ -87,6 +87,10 @@ If your connection string has a typo in the password, MongoDB will reject the co
 If your IP is whitelisted and your password is correct, but the connection still times out, you might be behind a firewall.
 - **The Fix**: Turn off your VPN. Some corporate or university networks block port `27017` (the port MongoDB uses). Try connecting via a mobile hotspot to verify if the network is the issue.
 
+### Issue 4: Unsaved `.env` File Changes (Environment Variables Not Updating)
+If you change your database name in the connection string (e.g., appending `/TaskFlowProductionDB`), but your app still connects to the old `test` database and throws errors like "User already exists", the server might be reading an outdated file.
+- **The Fix**: Node.js reads environment variables from the file on your hard drive, not from your code editor's memory. Make sure you actually **save** the `.env` file (e.g., `Cmd+S` or `Ctrl+S`) in your editor! Once saved, your development server will restart and load the new database name.
+
 ---
 
 ### Verifying Your Data

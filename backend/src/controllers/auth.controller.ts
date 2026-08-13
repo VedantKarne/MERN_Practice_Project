@@ -25,17 +25,13 @@ import {
 // ─── Register ────────────────────────────────────────────────────────────────
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const { user, tokens } = await authService.register(req.body);
-
-  // Set refresh token as httpOnly cookie (not accessible via JS)
-  res.cookie(REFRESH_TOKEN_COOKIE_NAME, tokens.refreshToken, refreshTokenCookieOptions());
+  const { user } = await authService.register(req.body);
 
   res.status(HttpStatus.CREATED).json({
     success: true,
     message: 'Registration successful',
     data: {
       user,
-      accessToken: tokens.accessToken,
     },
   });
 });

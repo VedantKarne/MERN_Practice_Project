@@ -17,7 +17,8 @@ export function useRegister() {
   return useMutation<void, AxiosError<ApiErrorResponse>, RegisterCredentials>({
     mutationFn: (credentials) => register(credentials),
     onSuccess: () => {
-      navigate(ROUTES.DASHBOARD, { replace: true });
+      alert('Registered successfully! Please log in.');
+      navigate(ROUTES.LOGIN, { replace: true });
     },
   });
 }
