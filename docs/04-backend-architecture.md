@@ -49,3 +49,14 @@ We use a custom `AppError` class that extends the standard JS `Error`. It attach
 When a Service throws an `AppError`, it bubbles up to the Controller. Because we wrap every controller in our `asyncHandler` utility, any thrown error is automatically passed to Express's `next(error)`.
 
 Finally, the centralized `errorHandler` middleware catches the error, formats it cleanly into a JSON response, logs it, and sends it to the user. This ensures the client *always* receives errors in the exact same format.
+
+---
+
+## The AI Microservice Extension
+
+While Node.js is incredibly fast and perfect for CRUD operations and I/O, it is not the standard ecosystem for Machine Learning. 
+
+To bridge this gap, this backend utilizes a **Polyglot Microservice Architecture**. 
+When the Service layer needs to perform specialized AI operations (like auto-suggesting a task's priority), it makes an internal HTTP call to a separate **Python FastAPI Service** (`ai-service/`). 
+
+This keeps the Node.js backend lightweight and focused on business logic, while offloading heavy ML processing to the language built for it. See `docs/24-ai-microservice-architecture.md` for a deep dive into how this is implemented securely.

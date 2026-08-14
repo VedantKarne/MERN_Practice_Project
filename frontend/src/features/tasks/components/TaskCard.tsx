@@ -13,16 +13,18 @@ import { cn } from '../../../utils/cn';
 interface TaskCardProps {
   task: Task;
   onClick: (task: Task) => void;
+  aiScore?: number | null;
 }
 
-export function TaskCard({ task, onClick }: TaskCardProps) {
+export function TaskCard({ task, onClick, aiScore }: TaskCardProps) {
+  const score = aiScore ?? task.aiScore;
   return (
     <Card 
       padding="sm" 
       className="cursor-pointer hover:border-brand-500/50 hover:shadow-brand-500/10 transition-all active:scale-[0.98]"
       onClick={() => onClick(task)}
     >
-      <div className="flex flex-wrap gap-2 mb-2">
+      <div className="flex flex-wrap gap-2 mb-2 items-center">
         <Badge variant={priorityVariant[task.priority]}>
           {task.priority}
         </Badge>
@@ -31,6 +33,15 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             {tag}
           </Badge>
         ))}
+        {/* AI Score chip — shows the computed AI urgency score */}
+        {score != null && (
+          <span
+            title="AI Priority Score (0-100)"
+            className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 tracking-wide"
+          >
+            ✨ {score}
+          </span>
+        )}
       </div>
       
       <h4 className="text-slate-100 font-medium text-sm mb-2 line-clamp-2">

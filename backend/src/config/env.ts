@@ -49,4 +49,7 @@ export const env = {
 
   // CORS
   CLIENT_ORIGIN: optionalEnv('CLIENT_ORIGIN', 'http://localhost:5173'),
+
+  // AI Service
+  AI_SERVICE_URL: optionalEnv('AI_SERVICE_URL', 'http://localhost:8000'),
 } as const;

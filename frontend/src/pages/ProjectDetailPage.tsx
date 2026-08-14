@@ -3,9 +3,16 @@
  *
  * This page acts as the dashboard for a single project.
  * It fetches the project details and its tasks, and provides the TaskBoard view.
+ * 
+ * AI FEATURE:
+ * Uses a useAIPriorityHeap() to maintain a client-side max-heap of AI scores.
+ * When the tasks list loads, it seeds the heap from stored aiScore values.
+ * When new tasks are created, the heap is updated with the live AI score from FastAPI.
+ * TaskBoard sorts each column by AI score (descending), so high-urgency tasks
+ * always bubble to the top automatically.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../features/projects/hooks/useProject';
@@ -14,11 +21,12 @@ import { useTasks } from '../features/tasks/hooks/useTasks';
 import { useCreateTask } from '../features/tasks/hooks/useCreateTask';
 import { useUpdateTask } from '../features/tasks/hooks/useUpdateTask';
 import { useDeleteTask } from '../features/tasks/hooks/useDeleteTask';
+import { useAIPriorityHeap } from '../features/tasks/hooks/useAIPriorityHeap';
 import { TaskBoard } from '../features/tasks/components/TaskBoard';
 import { TaskForm } from '../features/tasks/components/TaskForm';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
-import { PageLoader, Spinner } from '../components/ui/Spinner';
+import { PageLoader } from '../components/ui/Spinner';
 import { Task } from '../types/task.types';
 
 export function ProjectDetailPage() {
@@ -26,13 +34,23 @@ export function ProjectDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Modals state
+  // Modal state
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+
+  // AI Priority Heap — maintains a client-side map of taskId -> aiScore
+  const aiHeap = useAIPriorityHeap();
 
   // Queries
   const { data: project, isLoading: isProjectLoading, error: projectError } = useProject(projectId!);
   const { data: tasks, isLoading: isTasksLoading } = useTasks(projectId!);
+
+  // When tasks load from the server, seed the heap with any stored aiScores
+  useEffect(() => {
+    if (tasks && tasks.length > 0) {
+      aiHeap.seed(tasks);
+    }
+  }, [tasks]);
 
   // Mutations
   const { mutate: deleteProject, isPending: isDeletingProject } = useDeleteProject();
@@ -47,7 +65,17 @@ export function ProjectDetailPage() {
 
   const handleCreateTask = (data: Parameters<typeof createTask>[0]) => {
     createTask(data, {
-      onSuccess: () => setIsTaskModalOpen(false),
+      onSuccess: (response) => {
+        setIsTaskModalOpen(false);
+        // Push the new AI score into the heap immediately so the board re-ranks
+        if (response.aiScore != null) {
+          aiHeap.push(response.task._id, response.aiScore);
+          console.info(
+            `[AI] Task "${response.task.title}" scored ${response.aiScore}/100 ` +
+            `(${response.aiPriority} — ${response.aiReasoning})`
+          );
+        }
+      },
     });
   };
 
@@ -125,11 +153,12 @@ export function ProjectDetailPage() {
         </div>
       </div>
 
-      {/* Board */}
+      {/* Board — tasks are sorted by AI score within each column */}
       <div className="flex-1 min-h-0">
         <TaskBoard 
           tasks={tasks || []} 
           onTaskClick={openEditTaskModal}
+          aiHeap={aiHeap}
         />
       </div>
 

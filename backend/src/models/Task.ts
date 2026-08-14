@@ -23,6 +23,7 @@ export interface ITask {
   priority: TaskPriority;
   dueDate?: Date | null;
   tags: string[];
+  aiScore?: number; // AI-computed priority score (0-100), set on task creation
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,6 +78,10 @@ const taskSchema = new Schema<ITaskDocument>(
     tags: {
       type: [String],
       default: [],
+    },
+    aiScore: {
+      type: Number,
+      default: null,
     },
   },
   {

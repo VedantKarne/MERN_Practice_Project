@@ -36,7 +36,8 @@ export const taskService = {
   async createTask(
     projectId: string,
     input: CreateTaskInput,
-    userId: string
+    userId: string,
+    aiScore?: number
   ): Promise<ITaskDocument> {
     // Verify project membership
     const isMember = await projectRepository.isMember(projectId, userId);
@@ -58,6 +59,7 @@ export const taskService = {
       priority: input.priority,
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
       tags: input.tags,
+      aiScore: aiScore ?? null,
     });
   },
 

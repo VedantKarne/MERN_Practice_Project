@@ -64,3 +64,121 @@ The backend `auth.service.ts` and `auth.controller.ts` were configured to genera
 To enforce a standard manual login flow:
 1. **Backend**: Modified `auth.service.ts` to only create the user (without calling `generateTokens`), and updated `auth.controller.ts` to stop setting the refresh cookie and sending the access token.
 2. **Frontend**: Removed `setUser` and `setAccessToken` from the `register` function in `AuthContext.tsx`. Updated `useRegister.ts` to `alert` a success message and `navigate` the user to the `/login` page instead of `/dashboard`.
+
+---
+
+## 5. Missing Axios Module in Backend
+**Error Symptoms:**
+When attempting to start the backend Node.js server, the process crashed immediately with:
+```text
+Error: Cannot find module 'axios'
+```
+
+**Cause:**
+During the integration of the AI microservice, `axios` was imported in `backend/src/services/ai.service.ts` to make HTTP requests to the FastAPI Python service. However, while `axios` was installed in the `frontend` project, it was never installed in the `backend` project's `package.json`. 
+
+**Resolution:**
+Rather than installing an external HTTP client library, `backend/src/services/ai.service.ts` was refactored to use the native `fetch` API. Since the backend is running Node.js v26, `fetch` is built-in and fully supported natively. The `axios.post` call was replaced with a standard `fetch` call including an `AbortController` to handle timeouts for graceful degradation.
+
+---
+
+## 6. FastAPI ModuleNotFoundError When Running via NPM
+**Error Symptoms:**
+When launching the AI service via npm (`npm run dev`), uvicorn failed to start, throwing:
+```text
+ModuleNotFoundError: No module named 'fastapi'
+```
+
+**Cause:**
+Simply executing `./venv/bin/uvicorn` directly does not alter the shell's environment variables (`PATH` and `VIRTUAL_ENV`). As a result, Python resolved dependency lookups using the system's global environment (e.g., Homebrew path `/opt/homebrew/...`) rather than looking inside the local virtual environment folder, missing `fastapi` and other local packages.
+
+**Resolution:**
+Modified the `dev` script in `ai-service/package.json` to explicitly activate the virtual environment using the POSIX dot operator before running Uvicorn:
+```json
+"scripts": {
+  "dev": ". venv/bin/activate && uvicorn main:app --reload --port 8000"
+}
+```
+This updates the environment path dynamically inside the runner shell session, ensuring uvicorn and python resolve imports correctly from the local virtual environment.
+
+---
+
+## 7. AI Feature Not Appearing Despite All Services Running
+**Error Symptoms:**
+The AI priority suggestion never appeared on the task board even after all three services (Node.js, React, FastAPI) were running correctly. The FastAPI logs confirmed that `POST /ai/classify-priority` was being called and returning results (e.g., `urgent 99% confidence`), but the frontend showed nothing.
+
+**Cause:**
+A **TypeScript type mismatch** in `frontend/src/api/task.api.ts`. The return type of the `createTask` API call was declared as:
+```typescript
+apiClient.post<ApiSuccessResponse<{ task: Task }>>( ... )
+```
+The backend was returning `{ task, aiScore, aiPriority, aiReasoning }`, but because TypeScript's generic type only declared `{ task: Task }`, the compiler silently discarded all the AI fields. `res.data.aiSuggestion` was always `undefined` at runtime.
+
+**Resolution:**
+Updated the return type generic to include all AI fields:
+```typescript
+apiClient.post<ApiSuccessResponse<{
+  task: Task;
+  aiScore: number | null;
+  aiPriority: string | null;
+  aiReasoning: string | null;
+}>>( ... )
+```
+
+**Key Learning:** TypeScript generics for API responses must **exactly** match what the backend returns. Missing fields are silently dropped — there is no runtime error, which makes this class of bug particularly tricky to spot.
+
+---
+
+## 8. AI Heap Not Seeding from Previously Created Tasks
+**Error Symptoms:**
+When navigating to a project page that already has tasks with stored `aiScore` values, the tasks were not pre-sorted by AI score. The heap only sorted tasks created in the current session.
+
+**Cause:**
+The `useAIPriorityHeap` hook was initialized empty and only received scores when a new task was created in the current session. Tasks loaded from the MongoDB database (via `useTasks`) had `aiScore` values stored in them, but nothing was calling `aiHeap.seed()` to load these into the heap on page load.
+
+**Resolution:**
+Added a `useEffect` in `ProjectDetailPage.tsx` that calls `aiHeap.seed(tasks)` whenever the tasks array is loaded from the server:
+```typescript
+useEffect(() => {
+  if (tasks && tasks.length > 0) {
+    aiHeap.seed(tasks);
+  }
+}, [tasks]);
+```
+The `seed()` function populates the score map from stored `task.aiScore` values, ensuring the board is correctly ranked even for previously created tasks.
+
+---
+
+## 9. AI Score Showing as Null (Snake_case vs CamelCase Mismatch)
+**Error Symptoms:**
+Even after fixing the TypeScript interface (Error 7), new tasks were not showing the `✨ score` chip in the UI. Checking the database revealed that `aiScore` was being saved as `null`.
+
+**Cause:**
+A classic cross-language casing mismatch. The Python FastAPI service was returning `{ "ai_score": 92 }` (snake_case). The Node.js TypeScript backend was blindly casting the JSON response using `as AIClassifyResult`, which expected a camelCase `aiScore` property. Because `data.aiScore` was `undefined`, it defaulted to `null` in the database.
+
+**Resolution:**
+Updated `backend/src/services/ai.service.ts` to explicitly map the Python key to the TypeScript key when parsing the JSON:
+```typescript
+const rawData = await response.json();
+return {
+  priority: rawData.priority,
+  confidence: rawData.confidence,
+  aiScore: rawData.ai_score ?? null, // Explicit mapping!
+  reasoning: rawData.reasoning,
+};
+```
+
+---
+
+## 10. AI Score Overriding Manual User Priority
+**Error Symptoms:**
+A task manually labeled as "High" priority with an AI score of 99 ("Database crash") was appearing *above* a task manually labeled as "Urgent" priority with an AI score of 98. The user expected Urgent tasks to always appear above High tasks.
+
+**Cause:**
+The custom hook `useAIPriorityHeap` was sorting the React state array strictly by `aiScore` descending. It completely ignored the `task.priority` field (the dropdown priority the user manually selected during task creation).
+
+**Resolution:**
+Rewrote the `sortByScore` callback in `useAIPriorityHeap.ts` to apply a two-tier sorting algorithm:
+1. It compares a numeric weight assigned to the manual priority (`urgent: 4, high: 3, medium: 2, low: 1`).
+2. If the manual priorities are identical, it uses the `aiScore` as a smart tie-breaker.
+This satisfies the core business requirement: group by manual priority first, rank intelligently within those groups second.

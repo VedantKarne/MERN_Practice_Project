@@ -20,7 +20,7 @@ export const taskApi = {
   },
 
   createTask: (projectId: string, data: CreateTaskData) =>
-    apiClient.post<ApiSuccessResponse<{ task: Task }>>(
+    apiClient.post<ApiSuccessResponse<{ task: Task; aiScore: number | null; aiPriority: string | null; aiReasoning: string | null }>>(
       `/projects/${projectId}/tasks`,
       data
     ),

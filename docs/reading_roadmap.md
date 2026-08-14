@@ -51,7 +51,13 @@ This document serves as your guide to reverse-engineer this project step-by-step
                   |  16-how-to-add-a-feature       |
                   |  (Practical Application)       |
                   +--------------------------------+
-```
+                                  |
+                                  v
+                  +--------------------------------+
+                  |  24-ai-microservice-architecture|
+                  |  (Advanced: Python Polyglot)   |
+                  +--------------------------------+
+
 
 ---
 
@@ -123,3 +129,12 @@ This document serves as your guide to reverse-engineer this project step-by-step
 * **Code to Inspect**:
   * [frontend/src/pages/ProjectDetailPage.tsx](file:///Users/ADMIN/Desktop/MERN_Project/frontend/src/pages/ProjectDetailPage.tsx)
   * [frontend/src/features/tasks/components/TaskBoard.tsx](file:///Users/ADMIN/Desktop/MERN_Project/frontend/src/features/tasks/components/TaskBoard.tsx)
+
+---
+
+### Step 9: Polyglot Microservices (Advanced AI)
+* **Read First**: [24-ai-microservice-architecture.md](file:///Users/ADMIN/Desktop/MERN_Project/docs/24-ai-microservice-architecture.md)
+* **Code to Inspect**:
+  * **Node.js Client**: [backend/src/services/ai.service.ts](file:///Users/ADMIN/Desktop/MERN_Project/backend/src/services/ai.service.ts) - Shows how graceful degradation is implemented.
+  * **FastAPI Server**: [ai-service/main.py](file:///Users/ADMIN/Desktop/MERN_Project/ai-service/main.py) and [ai-service/routes/tasks.py](file:///Users/ADMIN/Desktop/MERN_Project/ai-service/routes/tasks.py).
+  * **ML Logic**: [ai-service/services/classifier.py](file:///Users/ADMIN/Desktop/MERN_Project/ai-service/services/classifier.py).

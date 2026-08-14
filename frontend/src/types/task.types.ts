@@ -18,6 +18,7 @@ export interface Task {
   priority: TaskPriority;
   dueDate: string | null;
   tags: string[];
+  aiScore?: number | null; // AI-computed priority score (0-100)
   createdAt: string;
   updatedAt: string;
 }

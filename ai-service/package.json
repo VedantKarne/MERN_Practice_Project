@@ -1,0 +1,9 @@
+{
+  "name": "taskflow-ai-service",
+  "version": "1.0.0",
+  "description": "Python FastAPI AI microservice for TaskFlow",
+  "private": true,
+  "scripts": {
+    "dev": ". venv/bin/activate && uvicorn main:app --reload --port 8000"
+  }
+}
